@@ -320,7 +320,7 @@ textarea{resize:vertical;min-height:84px;line-height:1.5}
       <section id="v-leads" hidden>
         <div class="head"><div><p>Toque num lead para abrir a ficha</p><h1>Leads</h1></div><button type="button" class="btn primary" data-new>+ Novo lead</button></div>
         <div class="toolbar">
-          <input id="q" type="search" placeholder="Buscar por negócio, bairro, segmento…" aria-label="Buscar leads">
+          <input id="q" type="search" placeholder="Buscar por número, negócio, bairro…" aria-label="Buscar leads">
           <div class="chips" id="stageChips" role="group" aria-label="Filtrar por etapa"></div>
         </div>
         <div class="ltable" id="ltable"></div>
@@ -519,21 +519,28 @@ function renderHoje(){
 }
 
 /* ---------- Leads ---------- */
+/* Busca por telefone: ignora espaços, traços, parênteses e +55, e aceita o número sem o nono dígito (como o WhatsApp às vezes mostra). */
+const phoneQuery = q => /^[\d\s()+.\-]+$/.test(q) ? q.replace(/\D/g,"").replace(/^0+/,"") : "";
+const phoneHit = (tel, d) => d.length>=3 && String(tel||"").split(/[;,\/]/).some(t=>{
+  const n = waNum(t), curto = n.length===13 && n.startsWith("55") && n[4]==="9" ? n.slice(0,4)+n.slice(5) : "";
+  return n.includes(d) || curto.includes(d);
+});
 let fStage = "";
 function renderLeads(){
   $("#stageChips").innerHTML = [["","Todos"],...STAGES.map(s=>[s.k,s.t])].map(([k,t])=>`<button type="button" data-chip="${k}" aria-pressed="${fStage===k}">${t}</button>`).join("");
   const q = $("#q").value.trim().toLowerCase();
+  const num = phoneQuery(q);
   const order = Object.fromEntries(STAGES.map((s,i)=>[s.k,i]));
-  const L = leads.filter(l=>(!fStage || l.stage===fStage) && (!q || [l.negocio,l.contato,l.seg,l.bairro].join(" ").toLowerCase().includes(q)))
+  const L = leads.filter(l=>(!fStage || l.stage===fStage) && (!q || [l.negocio,l.contato,l.seg,l.bairro].join(" ").toLowerCase().includes(q) || phoneHit(l.tel,num)))
     .sort((a,b)=> (isDue(b)-isDue(a)) || (b.temp-a.temp) || order[a.stage]-order[b.stage]);
   $("#ltable").innerHTML = `<div class="lrow lhead" aria-hidden="true"><span>Negócio</span><span class="c-seg">Segmento</span><span class="c-site">Site</span><span class="c-stage">Etapa</span><span>Temp.</span></div>` +
     (L.length ? L.map(l=>{ const d=dueText(l); return `<button type="button" class="lrow" data-open="${l.id}">
-      <span><span class="nm" style="display:block">${esc(l.negocio)}</span><span class="sub ${active(l)?d.c:""}">${active(l)?d.t:ST[l.stage].t}</span></span>
+      <span><span class="nm" style="display:block">${esc(l.negocio)}</span><span class="sub ${active(l)?d.c:""}">${active(l)?d.t:ST[l.stage].t}</span>${phoneHit(l.tel,num)?`<span class="sub num" style="display:block">${esc(l.tel)}</span>`:""}</span>
       <span class="sub c-seg">${esc(l.seg)} · ${esc(l.bairro)}</span>
       <span class="c-site">${siteTag(l)}</span>
       <span class="stage c-stage" style="--c:${ST[l.stage].c}">${ST[l.stage].t}</span>
       <span class="temp"><i style="--c:${tempColor(l.temp)}"></i>${l.temp}</span>
-    </button>`;}).join("") : `<div class="empty" style="border:0">Nenhum lead com esse filtro.</div>`);
+    </button>`;}).join("") : `<div class="empty" style="border:0">${num && fStage ? "Nenhum lead com esse número nesta etapa. Toque em Todos." : num ? "Nenhum lead com esse número." : "Nenhum lead com esse filtro."}</div>`);
 }
 
 /* ---------- Ficha ---------- */
