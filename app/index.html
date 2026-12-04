@@ -444,12 +444,14 @@ const DEMOS = [
   {id:"cb", nome:"Casa Brasa", sub:"Cozinha de fogo", seg:"Restaurante", rx:/restaur|cozinha|bistro|grill/, cor:"#9A3412", url:DEMO+"Mzf3pg5A3FRR2aXG5bWKsg"},
   {id:"fa", nome:"Forja Academia", sub:"Forje sua melhor versão", seg:"Academia", rx:/academ|gym|fitness|crossfit/, cor:"#1F2937", url:DEMO+"XyCnnhjLpgKdwSrBgM9pDU"},
   {id:"gp", nome:"Grão & Prosa", sub:"Cafés especiais", seg:"Cafeteria", rx:/cafe/, cor:"#6B4226", url:DEMO+"GMYc7LKtkgEPAvWovUCsSL"},
-  {id:"at", nome:"Almeida & Torres Advogados", sub:"Advocacia", seg:"Advocacia", rx:/advoc|advog|juridic/, cor:"#1E3A5F", url:DEMO+"9yiGJD53PbBz1tkGqRdgWe"},
-  {id:"rt", nome:"Dr. Rafael Teixeira", sub:"Advocacia previdenciária", seg:"Advocacia", rx:/advoc|advog|juridic|previd/, cor:"#334155", url:DEMO+"MTFcVckzn29xq1LMnL5gTi"},
+  {id:"at", nome:"Almeida & Torres Advogados", sub:"Advocacia", seg:"Advocacia", rx:/advoc|advog|juridic/, cor:"#1E3A5F", url:"https://almeida-torres-cey.pages.dev", antigo:DEMO+"9yiGJD53PbBz1tkGqRdgWe"},
+  {id:"rt", nome:"Dr. Rafael Teixeira", sub:"Advocacia previdenciária", seg:"Advocacia", rx:/advoc|advog|juridic|previd/, cor:"#334155", url:"https://rafael-teixeira.pages.dev", antigo:DEMO+"MTFcVckzn29xq1LMnL5gTi"},
   {id:"ov", nome:"Ótica Rede Visual", sub:"Óculos e lentes", seg:"Ótica", rx:/otica|oculos/, cor:"#6D28D9", url:DEMO+"ArHfr2hLshPvnRYTdbU59U"}
 ];
 const nk = s => String(s||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]/g,"");
 const demoById = id => DEMOS.find(d=>d.id===id);
+/* Leads salvos com o endereço antigo de um site passam a apontar para o novo. */
+for (const l of leads){ const d = DEMOS.find(x=>x.antigo && x.antigo===l.demo); if (d) l.demo = d.url; }
 /* Liga cada lead ao demo certo: primeiro o site feito para ele (mesmo nome); se não houver, um site do mesmo segmento como exemplo. */
 function autoLink(list){
   let n = 0;
@@ -876,7 +878,7 @@ function renderDemos(){
     + (without ? `<span class="sub" style="align-self:center;margin-left:6px">${without} lead${without>1?"s":""} sem demo que combine</span>` : "");
   $("#dGrid").innerHTML = DEMOS.filter(d=>!dSeg || d.seg===dSeg).map(d=>{
     const L = leads.filter(l=>l.demoId===d.id && l.stage!=="perdido");
-    const host = "claude.ai/artifact/"+d.url.split("/").pop();
+    const host = d.url.replace(/^https?:\/\//,"");
     const initials = d.nome.replace(/^(Dr\.|Dra\.)\s*/,"").split(/\s+/).filter(w=>w.length>2||/&/.test(w)).slice(0,2).map(w=>w[0]).join("").toUpperCase();
     return `<article class="dcard">
       <a class="dshot" href="${esc(d.url)}" target="_blank" rel="noopener" style="--c:${d.cor};text-decoration:none" aria-label="Abrir ${esc(d.nome)}">
@@ -971,6 +973,7 @@ $("#bkFile").onchange = async e => {
     const j = JSON.parse(await f.text());
     if (!Array.isArray(j.leads)) throw 0;
     const ids = new Set(leads.map(l=>l.id)); let n = 0;
+    for (const l of j.leads){ const m = DEMOS.find(x=>x.antigo && x.antigo===l.demo); if (m) l.demo = m.url; }
     for (const l of j.leads){ if (ids.has(l.id)) { const i = leads.findIndex(x=>x.id===l.id); leads[i] = l; } else { leads.push(l); } n++; }
     if (Array.isArray(j.modelos) && j.modelos.length){ templates = j.modelos; saveTemplates(); }
     if (j.goalWeek) goalWeek = j.goalWeek;
